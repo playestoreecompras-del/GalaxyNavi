@@ -1,0 +1,62 @@
+package com.galaxy.navi
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.*
+import java.util.zip.*
+
+object LocalExtInstaller {
+    const val REQ = 778
+
+    fun pick(a: Activity) = a.startActivityForResult(
+        Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }, REQ
+    )
+
+    fun onResult(a: Activity, req: Int, res: Int, data: Intent?, onDone: (Boolean, String) -> Unit) {
+        if (req != REQ || res != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val name = fname(a, uri).lowercase(); val base = File(a.filesDir, "exts").apply { mkdirs() }; val ts = System.currentTimeMillis()
+        val targetXpi = File(base, "ext_$ts.xpi")
+        try {
+            if (name.endsWith(".xpi")) {
+                a.contentResolver.openInputStream(uri)?.use { i -> targetXpi.outputStream().use { i.copyTo(it) } }
+            } else {
+                a.contentResolver.openInputStream(uri)?.use { i ->
+                    val tmpDir = File(base, "tmp_$ts").apply { mkdirs() }
+                    ZipInputStream(BufferedInputStream(i)).use { z ->
+                        var e = z.nextEntry
+                        while (e != null) {
+                            val f = File(tmpDir, e.name)
+                            if (f.canonicalPath.startsWith(tmpDir.canonicalPath)) {
+                                if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); f.outputStream().use { z.copyTo(it) } }
+                            }
+                            z.closeEntry(); e = z.nextEntry
+                        }
+                    }
+                    val rootDir = tmpDir.walkTopDown().maxDepth(3).firstOrNull { it.name == "manifest.json" }?.parentFile ?: tmpDir
+                    zipFolder(rootDir, targetXpi)
+                    tmpDir.deleteRecursively()
+                }
+            }
+            GeckoExtManager.install("file://${targetXpi.absolutePath}", onDone)
+        } catch (e: Exception) { onDone(false, "Error: ${e.message}") }
+    }
+
+    private fun zipFolder(src: File, dst: File) {
+        ZipOutputStream(BufferedOutputStream(FileOutputStream(dst))).use { out ->
+            src.walkTopDown().forEach { f ->
+                if (f.isFile) {
+                    val rel = src.toURI().relativize(f.toURI()).path
+                    out.putNextEntry(ZipEntry(rel)); f.inputStream().use { it.copyTo(out) }; out.closeEntry()
+                }
+            }
+        }
+    }
+
+    private fun fname(a: Activity, u: Uri): String {
+        a.contentResolver.query(u, null, null, null, null)?.use { c -> val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) return c.getString(i) }
+        return u.lastPathSegment ?: "ext.zip"
+    }
+}
