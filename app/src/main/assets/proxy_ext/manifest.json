@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "GalaxyProxy",
+  "version": "1.0",
+  "browser_specific_settings": {
+    "gecko": { "id": "proxy@galaxynavi.app", "strict_min_version": "115.0" }
+  },
+  "background": { "scripts": ["background.js"] },
+  "permissions": ["proxy", "<all_urls>", "nativeMessaging", "geckoViewAddons"]
+}
