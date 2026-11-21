@@ -28,6 +28,12 @@ class MainActivity : Activity() {
             { cur().session.reload() }, { swallow(false) }, { nav(it) }, { openControls() }, { openRadar(it) }, { switchNext(true) },
             { ProxyManager.clearProxy { BrowserActions.updateProxyUI(this, ui, st, null); ui.errorBanner.visibility = View.GONE; cur().session.reload() } })
         createTab()
+        intent?.dataString?.let { if (it.isNotBlank() && it != "galaxy://home") nav(it) }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent); setIntent(intent)
+        intent?.dataString?.let { if (it.isNotBlank() && it != "galaxy://home") nav(it) }
     }
 
     private fun cur() = tabs.find { it.id == actId } ?: tabs.first()
