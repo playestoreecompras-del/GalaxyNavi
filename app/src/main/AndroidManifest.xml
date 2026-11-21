@@ -7,14 +7,8 @@
 
     <queries>
         <package android:name="com.netflix.mediaclient" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="nflx" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="https" />
-        </intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="nflx" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
     </queries>
 
     <application
