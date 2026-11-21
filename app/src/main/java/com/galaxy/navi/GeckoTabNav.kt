@@ -8,6 +8,43 @@ import org.mozilla.geckoview.*
 import java.util.concurrent.atomic.AtomicInteger
 
 object GeckoTabNav {
+    fun launchNflx(a: Activity, u: String) {
+        a.runOnUiThread {
+            try {
+                val it = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply {
+                    `package` = "com.netflix.mediaclient"
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                a.startActivity(it)
+                return@runOnUiThread
+            } catch (_: Exception) {}
+
+            try {
+                val gen = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                a.startActivity(gen)
+                return@runOnUiThread
+            } catch (_: Exception) {}
+
+            try {
+                val lp = a.packageManager.getLaunchIntentForPackage("com.netflix.mediaclient")
+                if (lp != null) {
+                    lp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    a.startActivity(lp)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun isNflxAppUrl(u: String?): Boolean {
+        if (u.isNullOrBlank()) return false
+        return u.startsWith("nflx://") ||
+               u.contains("app.netflix.com") ||
+               u.contains("netflix.com/app") ||
+               (u.contains("netflix.com") && (u.contains("market://") || u.contains("play.google.com")))
+    }
+
     fun attach(
         act: Activity, id: Int, s: GeckoSession, ui: UiRefs, blk: AtomicInteger,
         isAct: (Int) -> Boolean, updTab: (Int, String?, String?) -> Unit,
@@ -18,6 +55,11 @@ object GeckoTabNav {
             override fun onCanGoBack(se: GeckoSession, can: Boolean) = updNav(id, can, null)
             override fun onCanGoForward(se: GeckoSession, can: Boolean) = updNav(id, null, can)
             override fun onLocationChange(se: GeckoSession, url: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hg: Boolean) {
+                if (isNflxAppUrl(url)) {
+                    launchNflx(act, url!!)
+                    se.stop()
+                    return
+                }
                 if (!url.isNullOrBlank() && !url.startsWith("data:") && url != "about:blank") {
                     updTab(id, null, url)
                     if (isAct(id)) { ui.errorBanner.visibility = View.GONE; ui.urlInput.setText(url) }
@@ -25,10 +67,12 @@ object GeckoTabNav {
             }
             override fun onLoadRequest(se: GeckoSession, req: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
                 val u = req.uri
+                if (isNflxAppUrl(u)) {
+                    launchNflx(act, u)
+                    return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
                 if (u.startsWith("https://galaxy.search")) {
-                    val uri = Uri.parse(u)
-                    val q = uri.getQueryParameter("q").orEmpty()
-                    val m = uri.getQueryParameter("mode")
+                    val uri = Uri.parse(u); val q = uri.getQueryParameter("q").orEmpty(); val m = uri.getQueryParameter("mode")
                     val pg = uri.getQueryParameter("page") ?: "1"
                     if (q.isNotBlank()) onNav("${if (m == "img") "img" else "web"}:$pg:$q")
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -38,26 +82,17 @@ object GeckoTabNav {
                     act.runOnUiThread { ui.home.blockedTv.text = "$c" }
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
-
-                // Captura el enlace profundo con el token de sesión hacia la app de Netflix
-                if (u.startsWith("nflx://") || u.startsWith("intent://") ||
-                    (!u.startsWith("http://") && !u.startsWith("https://") && !u.startsWith("about:") && !u.startsWith("data:"))) {
-                    act.runOnUiThread {
-                        try {
-                            val it = if (u.startsWith("intent://")) {
-                                Intent.parseUri(u, Intent.URI_INTENT_SCHEME)
-                            } else {
-                                Intent(Intent.ACTION_VIEW, Uri.parse(u))
-                            }.apply {
-                                addCategory(Intent.CATEGORY_BROWSABLE)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            act.startActivity(it)
-                        } catch (_: Exception) {}
-                    }
+                if (!u.startsWith("http://") && !u.startsWith("https://") && !u.startsWith("about:") && !u.startsWith("data:")) {
+                    try {
+                        val it = Intent.parseUri(u, Intent.URI_INTENT_SCHEME).apply {
+                            addCategory(Intent.CATEGORY_BROWSABLE); component = null; selector = null
+                        }
+                        act.runOnUiThread {
+                            try { act.startActivity(it) } catch (_: Exception) {}
+                        }
+                    } catch (_: Exception) {}
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
-
                 return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             }
             override fun onLoadError(se: GeckoSession, uri: String?, err: WebRequestError): GeckoResult<String>? {
