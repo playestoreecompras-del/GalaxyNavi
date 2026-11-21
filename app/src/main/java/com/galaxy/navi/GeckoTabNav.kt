@@ -15,13 +15,23 @@ object GeckoTabNav {
                     `package` = "com.netflix.mediaclient"
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                if (it.resolveActivity(a.packageManager) != null) {
-                    a.startActivity(it)
-                } else {
-                    a.packageManager.getLaunchIntentForPackage("com.netflix.mediaclient")?.let {
-                        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        a.startActivity(it)
-                    }
+                a.startActivity(it)
+                return@runOnUiThread
+            } catch (_: Exception) {}
+
+            try {
+                val gen = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                a.startActivity(gen)
+                return@runOnUiThread
+            } catch (_: Exception) {}
+
+            try {
+                val lp = a.packageManager.getLaunchIntentForPackage("com.netflix.mediaclient")
+                if (lp != null) {
+                    lp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    a.startActivity(lp)
                 }
             } catch (_: Exception) {}
         }
@@ -75,9 +85,8 @@ object GeckoTabNav {
                         val it = Intent.parseUri(u, Intent.URI_INTENT_SCHEME).apply {
                             addCategory(Intent.CATEGORY_BROWSABLE); component = null; selector = null
                         }
-                        if (it.resolveActivity(act.packageManager) != null) {
-                            act.runOnUiThread { act.startActivity(it) }
-                            return GeckoResult.fromValue(AllowOrDeny.DENY)
+                        act.runOnUiThread {
+                            try { act.startActivity(it) } catch (_: Exception) {}
                         }
                     } catch (_: Exception) {}
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
