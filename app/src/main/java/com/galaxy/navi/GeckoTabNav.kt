@@ -1,8 +1,10 @@
 package com.galaxy.navi
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.widget.Toast
 import org.mozilla.geckoview.*
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -33,6 +35,13 @@ object GeckoTabNav {
                 if (isSh() && AdBlocker.isCustomBlocked(u)) {
                     val c = blk.incrementAndGet(); act.runOnUiThread { ui.home.blockedTv.text = "$c" }
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
+                if (u.contains("netflix.com/app") || u.contains("app.netflix.com")) {
+                    val it = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply { `package` = "com.netflix.mediaclient"; addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                    if (it.resolveActivity(act.packageManager) != null) {
+                        act.runOnUiThread { act.startActivity(it); Toast.makeText(act, "Enlace enviado a Netflix", Toast.LENGTH_SHORT).show() }
+                        return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    }
                 }
                 if (u.contains("play.google.com/store/apps/details") && u.contains("com.netflix.mediaclient")) {
                     ExternalIntentHelper.launch(act, u, se); return GeckoResult.fromValue(AllowOrDeny.DENY)
