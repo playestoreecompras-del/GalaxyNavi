@@ -27,12 +27,12 @@ class MainActivity : Activity() {
             { goHome() }, { openTabs() }, { ExtensionsStore.show(this) { nav(it) } }, { HistoryManager.showDialog(this) { nav(it) } },
             { cur().session.reload() }, { swallow(false) }, { nav(it) }, { openControls() }, { openRadar(it) }, { switchNext(true) },
             { ProxyManager.clearProxy { BrowserActions.updateProxyUI(this, ui, st, null); ui.errorBanner.visibility = View.GONE; cur().session.reload() } })
-        createTab()
-        intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
+        createTab(); intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
     }
 
-    override fun onNewIntent(intent: Intent?) {
-        super.onNewIntent(intent); intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
+    override fun onNewIntent(i: Intent?) {
+        super.onNewIntent(i); setIntent(i)
+        i?.dataString?.let { if (it.startsWith("http")) { createTab(); nav(it) } }
     }
 
     private fun cur() = tabs.find { it.id == actId } ?: tabs.first()
@@ -49,9 +49,9 @@ class MainActivity : Activity() {
     private fun openRadar(auto: Boolean) = ProxyRadarCtrl.open(this, sc, ui, st, { cur() }, auto)
 
     @Deprecated("Deprecated in Java")
-    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
-        super.onActivityResult(req, res, data)
-        LocalExtInstaller.onResult(this, req, res, data) { ok, msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); if (ok) ExtensionsStore.show(this) { nav(it) } }
+    override fun onActivityResult(req: Int, res: Int, d: Intent?) {
+        super.onActivityResult(req, res, d)
+        LocalExtInstaller.onResult(this, req, res, d) { ok, m -> Toast.makeText(this, m, Toast.LENGTH_LONG).show(); if (ok) ExtensionsStore.show(this) { nav(it) } }
     }
 
     @Deprecated("Deprecated in Java")
