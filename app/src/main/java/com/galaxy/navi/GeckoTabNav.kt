@@ -11,19 +11,23 @@ object GeckoTabNav {
     fun launchNflx(a: Activity, u: String) {
         a.runOnUiThread {
             try {
-                val it = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply {
+                val nflxUri = if (u.startsWith("nflx://")) {
+                    Uri.parse(u)
+                } else {
+                    val raw = u.substringAfter("re=", "")
+                    if (raw.isNotEmpty()) {
+                        val dec = Uri.decode(raw)
+                        if (dec.startsWith("nflx://") || dec.startsWith("http")) Uri.parse(dec)
+                        else Uri.parse("nflx://${u.removePrefix("https://").removePrefix("http://")}")
+                    } else {
+                        Uri.parse("nflx://${u.removePrefix("https://").removePrefix("http://")}")
+                    }
+                }
+                val it = Intent(Intent.ACTION_VIEW, nflxUri).apply {
                     `package` = "com.netflix.mediaclient"
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 a.startActivity(it)
-                return@runOnUiThread
-            } catch (_: Exception) {}
-
-            try {
-                val gen = Intent(Intent.ACTION_VIEW, Uri.parse(u)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                a.startActivity(gen)
                 return@runOnUiThread
             } catch (_: Exception) {}
 
