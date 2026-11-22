@@ -21,7 +21,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.browser:browser:1.8.0")
-    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:143.0.20251003115653")
+    implementation("org.mozilla.geckoview:geckoview-nightly-arm64-v8a:145.0.20250918213023")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }
