@@ -4,15 +4,17 @@ function connectNative() {
   try {
     const port = browser.runtime.connectNative("galaxynavi");
     port.onMessage.addListener((msg) => {
-      if (msg && msg.host) {
-        currentProxy = {
-          type: (msg.protocol === "socks5") ? "socks" : "http",
-          host: msg.host,
-          port: msg.port,
-          proxyDNS: true,
-          user: msg.user || "",
-          pass: msg.pass || ""
+      if (msg && msg.host && msg.port) {
+        const isSocks = (msg.protocol === "socks5" || msg.protocol === "socks");
+        const info = {
+          type: isSocks ? "socks" : "http",
+          host: String(msg.host).trim(),
+          port: parseInt(msg.port, 10)
         };
+        if (isSocks) {
+          info.proxyDNS = true;
+        }
+        currentProxy = info;
       } else {
         currentProxy = null;
       }
@@ -23,23 +25,12 @@ function connectNative() {
 connectNative();
 
 browser.proxy.onRequest.addListener((details) => {
-  if (currentProxy && currentProxy.host) {
-    return {
-      type: currentProxy.type,
-      host: currentProxy.host,
-      port: currentProxy.port,
-      proxyDNS: true
-    };
+  if (currentProxy && currentProxy.host && currentProxy.port > 0) {
+    return currentProxy;
   }
   return { type: "direct" };
 }, { urls: ["<all_urls>"] });
 
-browser.webRequest.onAuthRequired.addListener(
-  (details) => {
-    if (details.isProxy && currentProxy && currentProxy.user) {
-      return { authCredentials: { username: currentProxy.user, password: currentProxy.pass } };
-    }
-  },
-  { urls: ["<all_urls>"] },
-  ["blocking"]
-);
+browser.proxy.onError.addListener((error) => {
+  console.error("Proxy error:", error);
+});
