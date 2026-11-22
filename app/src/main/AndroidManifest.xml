@@ -7,7 +7,6 @@
 
     <queries>
         <package android:name="com.netflix.mediaclient" />
-        <package android:name="com.brave.browser" />
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="nflx" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
     </queries>
@@ -26,7 +25,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.action.LAUNCHER" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
