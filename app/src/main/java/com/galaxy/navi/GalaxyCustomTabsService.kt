@@ -5,13 +5,13 @@ import android.os.Bundle
 import androidx.browser.customtabs.*
 
 class GalaxyCustomTabsService : CustomTabsService() {
-    override fun warmup(flags: Long) = true
-    override fun newSession(st: CustomTabsSessionToken) = true
-    override fun mayLaunchUrl(st: CustomTabsSessionToken, u: Uri?, ex: Bundle?, b: List<Bundle>?) = true
-    override fun extraCommand(cmd: String, args: Bundle?): Bundle? = null
-    override fun updateVisuals(st: CustomTabsSessionToken, b: Bundle?) = false
-    override fun requestPostMessageChannel(st: CustomTabsSessionToken, orig: Uri) = true
-    override fun postMessage(st: CustomTabsSessionToken, msg: String, ex: Bundle?) = RESULT_SUCCESS
-    override fun validateRelationship(st: CustomTabsSessionToken, rel: Int, orig: Uri, ex: Bundle?) = true
-    override fun receiveFile(st: CustomTabsSessionToken, u: Uri, purp: Int, ex: Bundle?) = false
+    override fun warmup(flags: Long): Boolean = true
+    override fun newSession(sessionToken: CustomTabsSessionToken): Boolean = true
+    override fun mayLaunchUrl(sessionToken: CustomTabsSessionToken, url: Uri?, extras: Bundle?, otherLikelyBundles: MutableList<Bundle>?): Boolean = true
+    override fun extraCommand(commandName: String, args: Bundle?): Bundle? = null
+    override fun updateVisuals(sessionToken: CustomTabsSessionToken, bundle: Bundle?): Boolean = false
+    override fun requestPostMessageChannel(sessionToken: CustomTabsSessionToken, postMessageOrigin: Uri): Boolean = false
+    override fun postMessage(sessionToken: CustomTabsSessionToken, message: String, extras: Bundle?): Int = RESULT_FAILURE_DISALLOWED
+    override fun validateRelationship(sessionToken: CustomTabsSessionToken, relation: Int, origin: Uri, extras: Bundle?): Boolean = false
+    override fun receiveFile(sessionToken: CustomTabsSessionToken, uri: Uri, purpose: Int, extras: Bundle?): Boolean = false
 }
