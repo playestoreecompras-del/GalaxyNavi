@@ -94,7 +94,7 @@ object ProxyManager {
 
     fun clearProxy(onDone: () -> Unit) {
         activeNode = null
-        geckoPort?.postMessage(JSONObject().put("clear", true))
+        geckoPort?.postMessage(JSONObject().put("host", ""))
         onDone()
     }
 }
