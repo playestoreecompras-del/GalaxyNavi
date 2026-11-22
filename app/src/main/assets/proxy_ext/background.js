@@ -1,15 +1,45 @@
-let proxyPort = 0;
-function link() {
+let currentProxy = null;
+
+function connectNative() {
   try {
-    const p = browser.runtime.connectNative("galaxynavi");
-    p.onMessage.addListener((m) => { if (m && typeof m.port === "number") proxyPort = m.port; });
-    p.onDisconnect.addListener(() => { setTimeout(link, 1500); });
-  } catch (e) { setTimeout(link, 1500); }
+    const port = browser.runtime.connectNative("galaxynavi");
+    port.onMessage.addListener((msg) => {
+      if (msg && msg.host) {
+        currentProxy = {
+          type: (msg.protocol === "socks5") ? "socks" : "http",
+          host: msg.host,
+          port: msg.port,
+          proxyDNS: true,
+          user: msg.user || "",
+          pass: msg.pass || ""
+        };
+      } else {
+        currentProxy = null;
+      }
+    });
+    port.onDisconnect.addListener(() => { setTimeout(connectNative, 1500); });
+  } catch (e) { setTimeout(connectNative, 1500); }
 }
-link();
-browser.proxy.onRequest.addListener((d) => {
-  if (proxyPort > 0 && !d.url.startsWith("http://127.0.0.1")) {
-    return { type: "http", host: "127.0.0.1", port: proxyPort };
+connectNative();
+
+browser.proxy.onRequest.addListener((details) => {
+  if (currentProxy && currentProxy.host) {
+    return {
+      type: currentProxy.type,
+      host: currentProxy.host,
+      port: currentProxy.port,
+      proxyDNS: true
+    };
   }
   return { type: "direct" };
 }, { urls: ["<all_urls>"] });
+
+browser.webRequest.onAuthRequired.addListener(
+  (details) => {
+    if (details.isProxy && currentProxy && currentProxy.user) {
+      return { authCredentials: { username: currentProxy.user, password: currentProxy.pass } };
+    }
+  },
+  { urls: ["<all_urls>"] },
+  ["blocking"]
+);
