@@ -27,6 +27,7 @@ object BrowserUiSetup {
         onT: () -> Unit,
         onMenu: () -> Unit,
         onNav: (String) -> Unit,
+        onReload: () -> Unit,
         onCtrl: () -> Unit,
         onRad: (Boolean) -> Unit,
         onNext: () -> Unit,
@@ -37,11 +38,11 @@ object BrowserUiSetup {
         root.addView(GalaxySpaceView(act), FrameLayout.LayoutParams(-1, -1))
         val col = LinearLayout(act).apply { orientation = 1; layoutParams = FrameLayout.LayoutParams(-1, -1) }
 
-        val top = UiBars.top(act, onNav)
+        val top = UiBars.top(act, onNav, onReload)
         top.bar.visibility = View.GONE
 
         val cBox = FrameLayout(act).apply { layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
-        val home = BrowserHomeView.build(act, onCtrl, onRad, { onNav("https://ipinfo.io/json") }) { onNav(it) }
+        val home = BrowserHomeView.build(act, onCtrl, onRad, { onNav("https://api.country.is/") }) { onNav(it) }
 
         val eTxt = TextView(act).apply { text = "Error proxy"; setTextColor(-1); textSize = 11f; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
         val eBan = LinearLayout(act).apply {
