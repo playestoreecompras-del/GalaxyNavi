@@ -6,5 +6,5 @@
     "gecko": { "id": "proxy@galaxynavi.app", "strict_min_version": "115.0" }
   },
   "background": { "scripts": ["background.js"] },
-  "permissions": ["proxy", "<all_urls>", "nativeMessaging", "geckoViewAddons"]
+  "permissions": ["proxy", "<all_urls>", "nativeMessaging", "geckoViewAddons", "webRequest", "webRequestBlocking"]
 }
