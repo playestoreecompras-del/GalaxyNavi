@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.galaxy.navi"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.galaxy.navibrowser"
         minSdk = 26
