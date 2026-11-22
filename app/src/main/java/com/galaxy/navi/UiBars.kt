@@ -9,13 +9,14 @@ import android.widget.*
 data class TopRefs(val bar: LinearLayout, val url: EditText, val pb: ProgressBar)
 
 object UiBars {
-    fun top(a: Activity, onNav: (String) -> Unit): TopRefs {
+    fun top(a: Activity, onNav: (String) -> Unit, onReload: () -> Unit): TopRefs {
         val d = { v: Int -> GalaxyColors.dp(a, v) }
         val bar = LinearLayout(a).apply {
             orientation = 1
             background = GalaxyColors.glassBox(a, 0xCC05070C.toInt(), 0x22FFFFFF, 16)
             setPadding(d(10), d(8), d(10), d(8))
         }
+        val row = LinearLayout(a).apply { orientation = 0; gravity = 16 }
         val uEt = EditText(a).apply {
             hint = "Escribir URL o buscar..."
             setHintTextColor(GalaxyColors.TEXT_SECONDARY)
@@ -25,19 +26,24 @@ object UiBars {
             imeOptions = EditorInfo.IME_ACTION_GO
             background = GalaxyColors.glassBox(a, 0xAA02040C.toInt(), 0x33FFFFFF, 18)
             setPadding(d(14), d(7), d(14), d(7))
-            layoutParams = LinearLayout.LayoutParams(-1, d(38))
+            layoutParams = LinearLayout.LayoutParams(0, d(38), 1f)
             setOnEditorActionListener { _, id, _ ->
                 if (id == EditorInfo.IME_ACTION_GO || id == EditorInfo.IME_ACTION_DONE) {
                     onNav(text.toString()); true
                 } else false
             }
         }
+        val relBtn = TextView(a).apply {
+            text = "↻"; textSize = 18f; setTextColor(-1); gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(d(34), d(38)).apply { leftMargin = d(6) }
+            setOnClickListener { onReload() }
+        }
+        row.addView(uEt); row.addView(relBtn)
         val pb = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            visibility = android.view.View.GONE
+            max = 100; visibility = android.view.View.GONE
             layoutParams = LinearLayout.LayoutParams(-1, d(3)).apply { topMargin = d(3) }
         }
-        bar.addView(uEt); bar.addView(pb)
+        bar.addView(row); bar.addView(pb)
         return TopRefs(bar, uEt, pb)
     }
 
@@ -51,8 +57,7 @@ object UiBars {
     ): Pair<LinearLayout, TextView> {
         val d = { v: Int -> GalaxyColors.dp(a, v) }
         val bot = LinearLayout(a).apply {
-            orientation = 0
-            gravity = 16
+            orientation = 0; gravity = 16
             background = GalaxyColors.glassBox(a, 0xEE05070C.toInt(), 0x22FFFFFF, 0)
             setPadding(d(6), d(6), d(6), d(6))
         }
@@ -78,7 +83,6 @@ object UiBars {
             setOnClickListener { onMenu() }
         }
 
-        // 1. Home, 2. Guardados (Lazo Brave), 3. Rompecabezas (Extensiones), 4. Pestañas, 5. Opciones
         bot.addView(ic("home") { onH() })
         bot.addView(ic("bookmark") { onBookmark() })
         bot.addView(ic("ext") { onExt() })
