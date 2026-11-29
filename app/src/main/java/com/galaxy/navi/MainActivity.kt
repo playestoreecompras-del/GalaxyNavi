@@ -2,12 +2,10 @@ package com.galaxy.navi
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.View
-import android.widget.*
+import android.widget.Toast
 import kotlinx.coroutines.*
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.StorageController
@@ -21,42 +19,22 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); AdBlocker.init(this)
-        val p = getSharedPreferences("lumen_crash", 0)
-        val err = p.getString("last_error", null)
-        val def = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            p.edit().putString("last_error", Log.getStackTraceString(e)).commit()
-            def?.uncaughtException(t, e)
-        }
-        if (err != null) { p.edit().remove("last_error").commit(); showCrash(err); return }
+        applySystemBars(false)
+        rt = GeckoBoot.runtime(this)
 
-        try {
-            applySystemBars(false)
-            rt = GeckoBoot.runtime(this)
-            ui = BrowserUiSetup.build(
-                act = this,
-                onH = { goHome() },
-                onBookmark = { BookmarksManager.show(this, cur().title, cur().url) { nav(it) } },
-                onExt = { ExtensionsStore.show(this) { nav(it) } },
-                onT = { openTabs() },
-                onMenu = { openMenu() },
-                onNav = { nav(it) },
-                onReload = { cur().session.reload() },
-                onShield = { openShield() },
-                onZap = { zapAll() }
-            )
-            createTab()
-            intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
-        } catch (t: Throwable) { showCrash(Log.getStackTraceString(t)) }
-    }
-
-    private fun showCrash(err: String) {
-        val r = LinearLayout(this).apply { orientation = 1; setBackgroundColor(Color.BLACK); setPadding(40, 80, 40, 40) }
-        r.addView(TextView(this).apply { text = "Diagnóstico Lumen:"; setTextColor(Color.RED); textSize = 16f })
-        r.addView(Button(this).apply { text = "Reintentar"; setOnClickListener { recreate() } })
-        val sc = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
-        sc.addView(TextView(this).apply { text = err; setTextColor(Color.WHITE); textSize = 11f; setTextIsSelectable(true) })
-        r.addView(sc); setContentView(r)
+        ui = BrowserUiSetup.build(
+            act = this,
+            onH = { goHome() },
+            onBookmark = { BookmarksManager.show(this, cur().title, cur().url) { nav(it) } },
+            onExt = { ExtensionsStore.show(this) { nav(it) } },
+            onT = { openTabs() },
+            onMenu = { openMenu() },
+            onNav = { nav(it) },
+            onReload = { cur().session.reload() },
+            onShield = { openShield() },
+            onZap = { zapAll() }
+        )
+        createTab(); intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
     }
 
     private fun cur() = tabs.find { it.id == actId } ?: tabs.first()
@@ -68,7 +46,7 @@ class MainActivity : Activity() {
             { tid, b, f -> tabs.find { it.id == tid }?.let { x -> if (b != null) x.canBack = b; if (f != null) x.canFwd = f } },
             { st.shields }, { st.blackHole }, { false }, { nav(it) })
         if (st.uaMode != 0) DeviceCamouflage.applyMode(tb.session, st.uaMode)
-        ui.centerBox.addView(tb.geckoView, 0, FrameLayout.LayoutParams(-1, -1)); tabs.add(tb); showTab(tb)
+        ui.centerBox.addView(tb.geckoView, 0, android.widget.FrameLayout.LayoutParams(-1, -1)); tabs.add(tb); showTab(tb)
     }
 
     private fun showTab(tb: BrowserTab) {
@@ -111,8 +89,7 @@ class MainActivity : Activity() {
             st.uaMode = if (st.uaMode == 2) 0 else 2
             tabs.forEach { DeviceCamouflage.applyMode(it.session, st.uaMode) }
             if (cur().url != "galaxy://home") cur().session.reload()
-        },
-        onNav = { nav(it) }
+        }
     )
 
     private fun openShield() {
