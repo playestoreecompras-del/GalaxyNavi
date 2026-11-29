@@ -1,10 +1,8 @@
 package com.galaxy.navi
 
 import android.app.Activity
-import android.app.DownloadManager
 import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -26,7 +24,7 @@ class MainActivity : Activity() {
         val def = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e -> p.edit().putString("last_error", e.stackTraceToString()).commit(); def?.uncaughtException(t, e) }
         if (err != null) { setContentView(TextView(this).apply { text = err; setTextColor(-1); setBackgroundColor(Color.BLACK); setPadding(30, 80, 30, 30) }); p.edit().remove("last_error").commit(); return }
-        rt = GeckoBoot.runtime(this)
+        updateBarsTheme(); rt = GeckoBoot.runtime(this)
 
         ui = BrowserUiSetup.build(
             act = this,
@@ -34,64 +32,64 @@ class MainActivity : Activity() {
             onBookmark = { BookmarksManager.show(this, cur().title, cur().url) { nav(it) } },
             onExt = { ExtensionsStore.show(this) { nav(it) } },
             onT = { openTabs() },
-            onMenu = { openMainMenu() },
+            onMenu = { openLumenMenu() },
             onNav = { nav(it) },
-            onReload = { cur().session.reload() },
-            onCtrl = { openControls() }
+            onReload = { cur().session.reload() }
         )
-        applyTheme()
         createTab(); intent?.dataString?.let { if (it.startsWith("http")) nav(it) }
     }
 
-    private fun openMainMenu() {
-        GalaxyMenuDialog.show(
-            a = this,
-            incognitoOn = GalaxyColors.isIncognito,
-            pcWinOn = st.uaMode == 2,
-            onToggleIncognito = { toggleIncognito() },
-            onClearAll = { zapAll() },
-            onExtensions = { ExtensionsStore.show(this) { nav(it) } },
-            onBookmarks = { BookmarksManager.show(this, cur().title, cur().url) { nav(it) } },
-            onHistory = { HistoryManager.showDialog(this) { nav(it) } },
-            onDownloads = { try { startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) } catch (_: Exception) {} },
-            onTogglePcWin = { togglePcWin() },
-            onShield = { openControls() }
-        )
+    private fun updateBarsTheme() {
+        window.statusBarColor = GalaxyColors.BG
+        window.navigationBarColor = GalaxyColors.BG
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (!st.blackHole) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+        }
     }
 
     private fun toggleIncognito() {
-        GalaxyColors.isIncognito = !GalaxyColors.isIncognito
-        st.blackHole = GalaxyColors.isIncognito
-        applyTheme()
-        Toast.makeText(this, if (GalaxyColors.isIncognito) "Modo Incógnito: Azul y Negro" else "Modo Normal: Azul y Blanco", Toast.LENGTH_SHORT).show()
+        st.blackHole = !st.blackHole
+        GalaxyColors.isIncognito = st.blackHole
+        updateBarsTheme()
+        ThemeInverter.apply(this, ui.rootFrame, st.blackHole)
+        ui.home.subtitleTv.text = if (st.blackHole) "Modo Incógnito • Azul y Negro" else "Navegación privada y extensiones"
+        Toast.makeText(this, if (st.blackHole) "Incógnito: Azul y Negro" else "Normal: Azul y Blanco", Toast.LENGTH_SHORT).show()
     }
 
-    private fun applyTheme() {
-        val isInc = GalaxyColors.isIncognito
-        window.statusBarColor = GalaxyColors.BG
-        window.navigationBarColor = GalaxyColors.BG
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = if (isInc) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
-        }
-        ui.rootFrame.setBackgroundColor(GalaxyColors.BG)
+    private fun openLumenMenu() {
+        MenuActions.openMenu(
+            a = this,
+            st = st,
+            curTab = { cur() },
+            onToggleIncognito = { toggleIncognito() },
+            onClearAll = { clearAllData() },
+            onExtensions = { ExtensionsStore.show(this) { nav(it) } },
+            onBookmarks = { BookmarksManager.show(this, cur().title, cur().url) { nav(it) } },
+            onHistory = { HistoryManager.showDialog(this) { nav(it) } },
+            onTogglePcWin = {
+                st.uaMode = if (st.uaMode == 2) 0 else 2
+                tabs.forEach { DeviceCamouflage.applyMode(it.session, st.uaMode) }
+                if (cur().url != "galaxy://home") cur().session.reload()
+            },
+            onShield = {
+                ControlCenterDialog.show(this, st.shields, st.darkWeb, st.blackHole, st.uaMode,
+                    { s -> st.shields = s; tabs.forEach { it.session.settings.useTrackingProtection = s } },
+                    { dk -> st.darkWeb = dk; DeviceCamouflage.applyDark(rt, dk) },
+                    { toggleIncognito() },
+                    { m -> st.uaMode = m; tabs.forEach { DeviceCamouflage.applyMode(it.session, m) }; if (cur().url != "galaxy://home") cur().session.reload() },
+                    { nav(it) }, { clearAllData() })
+            },
+            onNav = { nav(it) }
+        )
     }
 
-    private fun togglePcWin() {
-        st.uaMode = if (st.uaMode == 2) 0 else 2
-        tabs.forEach { DeviceCamouflage.applyMode(it.session, st.uaMode) }
-        if (cur().url != "galaxy://home") cur().session.reload()
-        Toast.makeText(this, if (st.uaMode == 2) "Sitio para computadoras: ON" else "Sitio para computadoras: OFF", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun zapAll() {
+    private fun clearAllData() {
         tabs.forEach { ui.centerBox.removeView(it.geckoView); it.session.close() }
         tabs.clear()
-        rt.storageController.clearData(StorageController.ClearFlags.ALL)
-        HistoryManager.clear(this)
-        createTab(); goHome()
-        Toast.makeText(this, "Todas las pestañas y datos eliminados 🪐", Toast.LENGTH_SHORT).show()
+        rt.storageController.clearData(StorageController.ClearFlags.SITE_DATA)
+        HistoryManager.clear(this); createTab()
+        Toast.makeText(this, "Datos y pestañas eliminados", Toast.LENGTH_SHORT).show()
     }
 
     private fun cur() = tabs.find { it.id == actId } ?: tabs.first()
@@ -100,13 +98,6 @@ class MainActivity : Activity() {
     private fun closeTab(tb: BrowserTab) = TabFlow.close(this, tb, tabs, ui, { actId }, { createTab() }) { showTab(it) }
     private fun closeAll() = TabFlow.closeAll(tabs, ui) { createTab() }
     private fun openTabs() = TabSnap.capture(cur()) { runOnUiThread { TabsDialog.show(this, tabs, actId, { showTab(it) }, { createTab() }, { closeTab(it) }, { closeAll() }) } }
-    private fun openControls() = ControlCenterDialog.show(this, st.shields, st.darkWeb, st.blackHole, st.uaMode,
-        { s -> st.shields = s; tabs.forEach { it.session.settings.useTrackingProtection = s } },
-        { dk -> st.darkWeb = dk; DeviceCamouflage.applyDark(rt, dk) },
-        { bh -> toggleIncognito() },
-        { m -> st.uaMode = m; tabs.forEach { DeviceCamouflage.applyMode(it.session, m) }; if (cur().url != "galaxy://home") cur().session.reload() },
-        { nav(it) }, { zapAll() })
-
     private fun nav(raw: String) = NavHelper.go(this, sc, ui, st, cur(), raw, { goHome() }, { showTab(it) })
     private fun goHome() { cur().url = "galaxy://home"; cur().title = "Inicio"; showTab(cur()) }
 
