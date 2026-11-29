@@ -5,24 +5,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
-    <queries>
-        <package android:name="com.netflix.mediaclient" />
-        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="nflx" /></intent>
-        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
-    </queries>
-
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_galaxy_hole"
-        android:label="GALAXY NAVi"
+        android:icon="@drawable/ic_lumen_logo"
+        android:label="Lumen"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <service android:name=".GalaxyCustomTabsService" android:exported="true">
-            <intent-filter>
-                <action android:name="android.support.customtabs.action.CustomTabsService" />
-            </intent-filter>
-        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true"
