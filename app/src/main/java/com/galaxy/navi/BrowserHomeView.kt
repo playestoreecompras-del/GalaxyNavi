@@ -12,6 +12,7 @@ data class HomeRefs(
     val root: LinearLayout,
     val subtitleTv: TextView,
     val centerSearchEt: EditText,
+    val blockedTv: TextView = TextView(root.context),
     val proxyTv: TextView = TextView(root.context),
     val exitIpTv: TextView = TextView(root.context)
 )
