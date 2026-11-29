@@ -6,16 +6,11 @@ android {
     namespace = "com.galaxy.navi"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.galaxy.navibrowser"
+        applicationId = "com.lumen.browser"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.1"
-    }
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
+        versionCode = 1
+        versionName = "1.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
