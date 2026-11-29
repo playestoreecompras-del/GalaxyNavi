@@ -10,35 +10,36 @@ object MenuActions {
         a: Activity,
         st: BrowserState,
         curTab: () -> BrowserTab,
-        onCtrl: () -> Unit,
-        onRad: () -> Unit,
         onToggleIncognito: () -> Unit,
-        onReload: () -> Unit,
+        onClearAll: () -> Unit,
+        onExtensions: () -> Unit,
+        onBookmarks: () -> Unit,
+        onHistory: () -> Unit,
+        onTogglePcWin: () -> Unit,
+        onShield: () -> Unit,
         onNav: (String) -> Unit
     ) {
         GalaxyMenuDialog.show(
             a = a,
             incognitoOn = st.blackHole,
             pcWinOn = st.uaMode == 2,
-            onOpenControlCenter = onCtrl,
-            onOpenProxies = onRad,
             onToggleIncognito = onToggleIncognito,
-            onReload = onReload,
-            onTranslate = {
-                val u = curTab().url
-                if (u.startsWith("http")) onNav("https://translate.google.com/translate?sl=auto&tl=es&u=" + Uri.encode(u))
-            },
+            onClearAll = onClearAll,
+            onExtensions = onExtensions,
+            onBookmarks = onBookmarks,
+            onHistory = onHistory,
             onDownloads = {
                 try { a.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) } catch (_: Exception) {}
             },
-            onTogglePcWin = {
-                st.uaMode = if (st.uaMode == 2) 0 else 2
-                DeviceCamouflage.applyMode(curTab().session, st.uaMode)
-                if (curTab().url != "galaxy://home") onReload()
-            },
-            onHistory = {
-                HistoryManager.showDialog(a) { onNav(it) }
-            }
+            onTogglePcWin = onTogglePcWin,
+            onShield = onShield
         )
+    }
+
+    fun focus(a: Activity, ui: UiRefs, curUrl: String) {
+        val imm = a.getSystemService(Activity.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        val et = if (curUrl == "galaxy://home") ui.home.centerSearchEt else ui.urlInput
+        et.requestFocus()
+        imm.showSoftInput(et, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
 }
